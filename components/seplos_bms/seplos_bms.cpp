@@ -36,6 +36,11 @@ static constexpr uint8_t CURRENT_PROTECTION_MASK = 0xFA;
 // alarm_event6: bit 3 (residual capacity protection)
 static constexpr uint8_t SOC_PROTECTION_MASK = 0x08;
 
+// Byte alarms of the alarm frame (Table 12 of the protocol)
+static constexpr uint8_t BYTE_ALARM_NORMAL = 0x00;
+static constexpr uint8_t BYTE_ALARM_LOWER_LIMIT = 0x01;
+static constexpr uint8_t BYTE_ALARM_UPPER_LIMIT = 0x02;
+
 // What a set alarm event bit means for the user
 enum class AlarmCategory : uint8_t {
   INTERNAL,      // undocumented bit used internally by the BMS ("Inside bit")
@@ -352,6 +357,13 @@ void SeplosBms::on_alarm_data_(const std::vector<uint8_t> &data) {
     return;
   }
 
+  // Byte alarms per cell and per temperature sensor (Table 12)
+  this->publish_byte_alarms_(this->cell_alarms_text_sensor_, "Cell", &data[9], cell_count);
+  this->publish_byte_alarms_(this->temperature_alarms_text_sensor_, "Temperature", &data[temp_count_offset + 1],
+                             temp_count);
+  ESP_LOGD(TAG, "Charge/discharge current alarm: 0x%02X", data[temp_count_offset + 1 + temp_count]);
+  ESP_LOGD(TAG, "Total voltage alarm: 0x%02X", data[temp_count_offset + 2 + temp_count]);
+
   uint8_t alarm_event1 = data[alarm_events_offset + 0];   // HW faults
   uint8_t alarm_event2 = data[alarm_events_offset + 1];   // voltage alarms
   uint8_t alarm_event3 = data[alarm_events_offset + 2];   // cell temperature
@@ -424,6 +436,8 @@ void SeplosBms::on_alarm_data_(const std::vector<uint8_t> &data) {
   ESP_LOGD(TAG, "  Bit3 Heating switch: %s", ONOFF(on_off_state & 0x08));
   this->publish_state_(this->discharging_binary_sensor_, (on_off_state & 0x01) != 0);
   this->publish_state_(this->charging_binary_sensor_, (on_off_state & 0x02) != 0);
+  this->publish_state_(this->limiting_current_binary_sensor_, (on_off_state & 0x04) != 0);
+  this->publish_state_(this->heating_binary_sensor_, (on_off_state & 0x08) != 0);
 
   // Alarm event bitmask sensors
   this->publish_state_(this->alarm_event1_bitmask_sensor_, (float) alarm_event1);
@@ -465,6 +479,8 @@ void SeplosBms::dump_config() {
   ESP_LOGCONFIG(TAG, "SeplosBms:");
   LOG_BINARY_SENSOR("", "Charging", this->charging_binary_sensor_);
   LOG_BINARY_SENSOR("", "Discharging", this->discharging_binary_sensor_);
+  LOG_BINARY_SENSOR("", "Limiting Current", this->limiting_current_binary_sensor_);
+  LOG_BINARY_SENSOR("", "Heating", this->heating_binary_sensor_);
   LOG_BINARY_SENSOR("", "Voltage Protection", this->voltage_protection_binary_sensor_);
   LOG_BINARY_SENSOR("", "Temperature Protection", this->temperature_protection_binary_sensor_);
   LOG_BINARY_SENSOR("", "Current Protection", this->current_protection_binary_sensor_);
@@ -531,6 +547,8 @@ void SeplosBms::dump_config() {
   LOG_TEXT_SENSOR("", "Warning", this->warning_text_sensor_);
   LOG_TEXT_SENSOR("", "Protection", this->protection_text_sensor_);
   LOG_TEXT_SENSOR("", "System Fault", this->system_fault_text_sensor_);
+  LOG_TEXT_SENSOR("", "Cell Alarms", this->cell_alarms_text_sensor_);
+  LOG_TEXT_SENSOR("", "Temperature Alarms", this->temperature_alarms_text_sensor_);
 }
 
 float SeplosBms::get_setup_priority() const {
@@ -597,6 +615,8 @@ void SeplosBms::publish_device_unavailable_() {
   this->invalidate_state_(this->charging_binary_sensor_);
   this->invalidate_state_(this->discharging_binary_sensor_);
   this->invalidate_state_(this->balancing_binary_sensor_);
+  this->invalidate_state_(this->limiting_current_binary_sensor_);
+  this->invalidate_state_(this->heating_binary_sensor_);
   this->invalidate_state_(this->voltage_protection_binary_sensor_);
   this->invalidate_state_(this->temperature_protection_binary_sensor_);
   this->invalidate_state_(this->current_protection_binary_sensor_);
@@ -609,6 +629,8 @@ void SeplosBms::publish_device_unavailable_() {
   this->publish_state_(this->warning_text_sensor_, "Offline");
   this->publish_state_(this->protection_text_sensor_, "Offline");
   this->publish_state_(this->system_fault_text_sensor_, "Offline");
+  this->publish_state_(this->cell_alarms_text_sensor_, "Offline");
+  this->publish_state_(this->temperature_alarms_text_sensor_, "Offline");
 
   this->publish_state_(this->min_cell_voltage_sensor_, NAN);
   this->publish_state_(this->max_cell_voltage_sensor_, NAN);
@@ -693,6 +715,34 @@ void SeplosBms::publish_alarm_events_(const uint8_t *alarm_events) {
   this->publish_state_(this->warning_text_sensor_, warnings);
   this->publish_state_(this->protection_text_sensor_, protections);
   this->publish_state_(this->system_fault_text_sensor_, system_faults);
+}
+
+void SeplosBms::publish_byte_alarms_(text_sensor::TextSensor *text_sensor, const char *label, const uint8_t *alarms,
+                                     uint8_t count) {
+  if (text_sensor == nullptr)
+    return;
+
+  // e.g. "Cell 11 low; Cell 12 low"
+  std::string text;
+  for (uint8_t i = 0; i < count; i++) {
+    if (alarms[i] == BYTE_ALARM_NORMAL)
+      continue;
+
+    const char *state = "alarm";
+    if (alarms[i] == BYTE_ALARM_LOWER_LIMIT) {
+      state = "low";
+    } else if (alarms[i] == BYTE_ALARM_UPPER_LIMIT) {
+      state = "high";
+    }
+
+    char buffer[24];
+    snprintf(buffer, sizeof(buffer), "%s %d %s", label, i + 1, state);
+    if (!text.empty())
+      text.append("; ");
+    text.append(buffer);
+  }
+
+  text_sensor->publish_state(text);
 }
 
 }  // namespace esphome::seplos_bms

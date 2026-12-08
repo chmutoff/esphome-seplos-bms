@@ -186,6 +186,10 @@ binary_sensor:
       name: "charging"
     discharging:
       name: "discharging"
+    limiting_current:
+      name: "limiting current"
+    heating:
+      name: "heating"
     voltage_protection:
       name: "voltage protection"
     temperature_protection:
@@ -213,3 +217,7 @@ text_sensor:
       name: "protection"
     system_fault:
       name: "system fault"
+    cell_alarms:
+      name: "cell alarms"
+    temperature_alarms:
+      name: "temperature alarms"

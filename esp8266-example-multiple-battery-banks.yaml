@@ -296,6 +296,12 @@ binary_sensor:
     discharging:
       name: "discharging"
       device_id: device0
+    limiting_current:
+      name: "limiting current"
+      device_id: device0
+    heating:
+      name: "heating"
+      device_id: device0
     voltage_protection:
       name: "voltage protection"
       device_id: device0
@@ -332,6 +338,12 @@ binary_sensor:
     discharging:
       name: "discharging"
       device_id: device1
+    limiting_current:
+      name: "limiting current"
+      device_id: device1
+    heating:
+      name: "heating"
+      device_id: device1
     voltage_protection:
       name: "voltage protection"
       device_id: device1
@@ -367,6 +379,12 @@ binary_sensor:
       device_id: device2
     discharging:
       name: "discharging"
+      device_id: device2
+    limiting_current:
+      name: "limiting current"
+      device_id: device2
+    heating:
+      name: "heating"
       device_id: device2
     voltage_protection:
       name: "voltage protection"
@@ -408,6 +426,12 @@ text_sensor:
     system_fault:
       name: "system fault"
       device_id: device0
+    cell_alarms:
+      name: "cell alarms"
+      device_id: device0
+    temperature_alarms:
+      name: "temperature alarms"
+      device_id: device0
 
   - platform: seplos_bms
     seplos_bms_id: battery_bank1
@@ -423,6 +447,12 @@ text_sensor:
     system_fault:
       name: "system fault"
       device_id: device1
+    cell_alarms:
+      name: "cell alarms"
+      device_id: device1
+    temperature_alarms:
+      name: "temperature alarms"
+      device_id: device1
 
   - platform: seplos_bms
     seplos_bms_id: battery_bank2
@@ -437,4 +467,10 @@ text_sensor:
       device_id: device2
     system_fault:
       name: "system fault"
+      device_id: device2
+    cell_alarms:
+      name: "cell alarms"
+      device_id: device2
+    temperature_alarms:
+      name: "temperature alarms"
       device_id: device2
