@@ -13,6 +13,8 @@ CONF_ERRORS = "errors"
 CONF_WARNING = "warning"
 CONF_PROTECTION = "protection"
 CONF_SYSTEM_FAULT = "system_fault"
+CONF_CELL_ALARMS = "cell_alarms"
+CONF_TEMPERATURE_ALARMS = "temperature_alarms"
 
 # key: text_sensor_schema kwargs
 TEXT_SENSOR_DEFS = {
@@ -20,6 +22,8 @@ TEXT_SENSOR_DEFS = {
     CONF_WARNING: {"icon": "mdi:alert-outline"},
     CONF_PROTECTION: {"icon": "mdi:shield-alert-outline"},
     CONF_SYSTEM_FAULT: {"icon": "mdi:alert-octagon-outline"},
+    CONF_CELL_ALARMS: {"icon": "mdi:battery-alert-variant-outline"},
+    CONF_TEMPERATURE_ALARMS: {"icon": "mdi:thermometer-alert"},
 }
 
 TEXT_SENSORS = list(TEXT_SENSOR_DEFS)

@@ -17,6 +17,8 @@ CONF_TEMPERATURE_PROTECTION = "temperature_protection"
 CONF_CURRENT_PROTECTION = "current_protection"
 CONF_SOC_PROTECTION = "soc_protection"
 CONF_BALANCING = "balancing"
+CONF_LIMITING_CURRENT = "limiting_current"
+CONF_HEATING = "heating"
 CONF_WARNING = "warning"
 CONF_PROTECTION = "protection"
 CONF_SYSTEM_FAULT = "system_fault"
@@ -33,6 +35,14 @@ BINARY_SENSOR_DEFS = {
     },
     CONF_DISCHARGING: {
         "icon": "mdi:power-plug",
+        "entity_category": ENTITY_CATEGORY_DIAGNOSTIC,
+    },
+    CONF_LIMITING_CURRENT: {
+        "icon": "mdi:car-speed-limiter",
+        "entity_category": ENTITY_CATEGORY_DIAGNOSTIC,
+    },
+    CONF_HEATING: {
+        "icon": "mdi:radiator",
         "entity_category": ENTITY_CATEGORY_DIAGNOSTIC,
     },
     CONF_VOLTAGE_PROTECTION: {

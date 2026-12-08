@@ -35,6 +35,12 @@ class SeplosBms : public PollingComponent, public seplos_modbus::SeplosModbusDev
   void set_balancing_binary_sensor(binary_sensor::BinarySensor *balancing_binary_sensor) {
     balancing_binary_sensor_ = balancing_binary_sensor;
   }
+  void set_limiting_current_binary_sensor(binary_sensor::BinarySensor *limiting_current_binary_sensor) {
+    limiting_current_binary_sensor_ = limiting_current_binary_sensor;
+  }
+  void set_heating_binary_sensor(binary_sensor::BinarySensor *heating_binary_sensor) {
+    heating_binary_sensor_ = heating_binary_sensor;
+  }
   void set_warning_binary_sensor(binary_sensor::BinarySensor *warning_binary_sensor) {
     warning_binary_sensor_ = warning_binary_sensor;
   }
@@ -119,6 +125,12 @@ class SeplosBms : public PollingComponent, public seplos_modbus::SeplosModbusDev
   void set_system_fault_text_sensor(text_sensor::TextSensor *system_fault_text_sensor) {
     system_fault_text_sensor_ = system_fault_text_sensor;
   }
+  void set_cell_alarms_text_sensor(text_sensor::TextSensor *cell_alarms_text_sensor) {
+    cell_alarms_text_sensor_ = cell_alarms_text_sensor;
+  }
+  void set_temperature_alarms_text_sensor(text_sensor::TextSensor *temperature_alarms_text_sensor) {
+    temperature_alarms_text_sensor_ = temperature_alarms_text_sensor;
+  }
 
   void set_override_cell_count(uint8_t override_cell_count) { this->override_cell_count_ = override_cell_count; }
 
@@ -137,6 +149,8 @@ class SeplosBms : public PollingComponent, public seplos_modbus::SeplosModbusDev
   binary_sensor::BinarySensor *charging_binary_sensor_{nullptr};
   binary_sensor::BinarySensor *discharging_binary_sensor_{nullptr};
   binary_sensor::BinarySensor *balancing_binary_sensor_{nullptr};
+  binary_sensor::BinarySensor *limiting_current_binary_sensor_{nullptr};
+  binary_sensor::BinarySensor *heating_binary_sensor_{nullptr};
   binary_sensor::BinarySensor *warning_binary_sensor_{nullptr};
   binary_sensor::BinarySensor *protection_binary_sensor_{nullptr};
   binary_sensor::BinarySensor *system_fault_binary_sensor_{nullptr};
@@ -181,6 +195,8 @@ class SeplosBms : public PollingComponent, public seplos_modbus::SeplosModbusDev
   text_sensor::TextSensor *warning_text_sensor_{nullptr};
   text_sensor::TextSensor *protection_text_sensor_{nullptr};
   text_sensor::TextSensor *system_fault_text_sensor_{nullptr};
+  text_sensor::TextSensor *cell_alarms_text_sensor_{nullptr};
+  text_sensor::TextSensor *temperature_alarms_text_sensor_{nullptr};
 
   struct Cell {
     sensor::Sensor *cell_voltage_sensor_{nullptr};
@@ -205,6 +221,8 @@ class SeplosBms : public PollingComponent, public seplos_modbus::SeplosModbusDev
   void publish_device_unavailable_();
 
   void publish_alarm_events_(const uint8_t *alarm_events);
+  void publish_byte_alarms_(text_sensor::TextSensor *text_sensor, const char *label, const uint8_t *alarms,
+                            uint8_t count);
 };
 
 }  // namespace esphome::seplos_bms

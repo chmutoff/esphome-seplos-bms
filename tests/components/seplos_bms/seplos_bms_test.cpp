@@ -237,6 +237,79 @@ TEST(SeplosBmsAlarmTest, SwitchAndSystemStates) {
   EXPECT_FLOAT_EQ(system_status.state, 2.0f);
 }
 
+TEST(SeplosBmsAlarmTest, CurrentLimitAndHeatingSwitch) {
+  std::vector<uint8_t> frame = ALARM_FRAME;
+  frame[ALARM_FRAME_EVENTS_OFFSET + 6] = 0x0C;  // current limit + heating switch on, charge + discharge switch off
+
+  TestableSeplosBms bms;
+  binary_sensor::BinarySensor charging, discharging, limiting_current, heating;
+  bms.set_charging_binary_sensor(&charging);
+  bms.set_discharging_binary_sensor(&discharging);
+  bms.set_limiting_current_binary_sensor(&limiting_current);
+  bms.set_heating_binary_sensor(&heating);
+
+  bms.on_seplos_modbus_data(frame);
+
+  EXPECT_FALSE(charging.state);
+  EXPECT_FALSE(discharging.state);
+  EXPECT_TRUE(limiting_current.state);
+  EXPECT_TRUE(heating.state);
+
+  bms.on_seplos_modbus_data(ALARM_FRAME);
+
+  EXPECT_FALSE(limiting_current.state);
+  EXPECT_FALSE(heating.state);
+}
+
+TEST(SeplosBmsAlarmTest, NoByteAlarms) {
+  TestableSeplosBms bms;
+  text_sensor::TextSensor cell_alarms, temperature_alarms;
+  bms.set_cell_alarms_text_sensor(&cell_alarms);
+  bms.set_temperature_alarms_text_sensor(&temperature_alarms);
+
+  bms.on_seplos_modbus_data(ALARM_FRAME);
+
+  EXPECT_EQ(cell_alarms.state, "");
+  EXPECT_EQ(temperature_alarms.state, "");
+}
+
+TEST(SeplosBmsAlarmTest, ByteAlarmsPerCellAndTemperature) {
+  std::vector<uint8_t> frame = ALARM_FRAME;
+  frame[9 + 0] = 0x02;   // cell 1 upper limit
+  frame[9 + 10] = 0x01;  // cell 11 lower limit
+  frame[9 + 14] = 0xF0;  // cell 15 other alarm
+  frame[25 + 1] = 0x01;  // temperature 2 lower limit
+  frame[25 + 5] = 0x02;  // temperature 6 upper limit
+
+  TestableSeplosBms bms;
+  text_sensor::TextSensor cell_alarms, temperature_alarms;
+  bms.set_cell_alarms_text_sensor(&cell_alarms);
+  bms.set_temperature_alarms_text_sensor(&temperature_alarms);
+
+  bms.on_seplos_modbus_data(frame);
+
+  EXPECT_EQ(cell_alarms.state, "Cell 1 high; Cell 11 low; Cell 15 alarm");
+  EXPECT_EQ(temperature_alarms.state, "Temperature 2 low; Temperature 6 high");
+}
+
+TEST(SeplosBmsAlarmTest, ByteAlarmsOffline) {
+  TestableSeplosBms bms;
+  binary_sensor::BinarySensor limiting_current, heating;
+  bms.set_limiting_current_binary_sensor(&limiting_current);
+  bms.set_heating_binary_sensor(&heating);
+  text_sensor::TextSensor cell_alarms, temperature_alarms;
+  bms.set_cell_alarms_text_sensor(&cell_alarms);
+  bms.set_temperature_alarms_text_sensor(&temperature_alarms);
+
+  bms.on_seplos_modbus_data(ALARM_FRAME);
+  bms.miss_responses(5);
+
+  EXPECT_EQ(cell_alarms.state, "Offline");
+  EXPECT_EQ(temperature_alarms.state, "Offline");
+  EXPECT_FALSE(limiting_current.has_state());
+  EXPECT_FALSE(heating.has_state());
+}
+
 TEST(SeplosBmsAlarmTest, BalancingAndDisconnectionBitmasks) {
   std::vector<uint8_t> frame = ALARM_FRAME;
   frame[ALARM_FRAME_EVENTS_OFFSET + 7] = 0x04;   // cell 3 balancing
