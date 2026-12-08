@@ -103,6 +103,10 @@ class SeplosBms : public PollingComponent, public seplos_modbus::SeplosModbusDev
     state_of_health_sensor_ = state_of_health_sensor;
   }
   void set_port_voltage_sensor(sensor::Sensor *port_voltage_sensor) { port_voltage_sensor_ = port_voltage_sensor; }
+  void set_setting_sensor(uint8_t setting, sensor::Sensor *setting_sensor) {
+    this->setting_sensors_[setting] = setting_sensor;
+    this->request_settings_ = true;
+  }
   void set_alarm_event1_bitmask_sensor(sensor::Sensor *sensor) { alarm_event1_bitmask_sensor_ = sensor; }
   void set_alarm_event2_bitmask_sensor(sensor::Sensor *sensor) { alarm_event2_bitmask_sensor_ = sensor; }
   void set_alarm_event3_bitmask_sensor(sensor::Sensor *sensor) { alarm_event3_bitmask_sensor_ = sensor; }
@@ -206,6 +210,14 @@ class SeplosBms : public PollingComponent, public seplos_modbus::SeplosModbusDev
     sensor::Sensor *temperature_sensor_{nullptr};
   } temperatures_[6];
 
+  // System parameters (CID2=0x47), see SETTINGS in sensor.py for the meaning of each index
+  static constexpr uint8_t SETTINGS_COUNT = 63;
+  sensor::Sensor *setting_sensors_[SETTINGS_COUNT]{};
+  bool request_settings_{false};
+  bool settings_requested_{false};
+  uint8_t update_count_{0};
+  uint32_t last_settings_request_{0};
+
   uint8_t override_cell_count_{0};
   uint8_t no_response_count_{0};
   bool request_alarms_{false};
@@ -216,6 +228,7 @@ class SeplosBms : public PollingComponent, public seplos_modbus::SeplosModbusDev
   void publish_state_(text_sensor::TextSensor *text_sensor, const std::string &state);
   void on_telemetry_data_(const std::vector<uint8_t> &data);
   void on_alarm_data_(const std::vector<uint8_t> &data);
+  void on_settings_data_(const std::vector<uint8_t> &data);
   void reset_online_status_tracker_();
   void track_online_status_();
   void publish_device_unavailable_();

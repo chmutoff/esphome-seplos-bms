@@ -173,6 +173,133 @@ sensor:
       name: "disconnection bitmask"
     system_status_bitmask:
       name: "system status bitmask"
+    # System parameters
+    cell_high_voltage_alarm_voltage:
+      name: "cell high voltage alarm voltage"
+    cell_high_voltage_recovery_voltage:
+      name: "cell high voltage recovery voltage"
+    cell_low_voltage_alarm_voltage:
+      name: "cell low voltage alarm voltage"
+    cell_low_voltage_recovery_voltage:
+      name: "cell low voltage recovery voltage"
+    cell_overvoltage_protection_voltage:
+      name: "cell overvoltage protection voltage"
+    cell_overvoltage_recovery_voltage:
+      name: "cell overvoltage recovery voltage"
+    cell_undervoltage_protection_voltage:
+      name: "cell undervoltage protection voltage"
+    cell_undervoltage_recovery_voltage:
+      name: "cell undervoltage recovery voltage"
+    balancing_start_voltage:
+      name: "balancing start voltage"
+    cell_low_voltage_charging_prohibition_voltage:
+      name: "cell low voltage charging prohibition voltage"
+    pack_high_voltage_alarm_voltage:
+      name: "pack high voltage alarm voltage"
+    pack_high_voltage_recovery_voltage:
+      name: "pack high voltage recovery voltage"
+    pack_low_voltage_alarm_voltage:
+      name: "pack low voltage alarm voltage"
+    pack_low_voltage_recovery_voltage:
+      name: "pack low voltage recovery voltage"
+    pack_overvoltage_protection_voltage:
+      name: "pack overvoltage protection voltage"
+    pack_overvoltage_recovery_voltage:
+      name: "pack overvoltage recovery voltage"
+    pack_undervoltage_protection_voltage:
+      name: "pack undervoltage protection voltage"
+    pack_undervoltage_recovery_voltage:
+      name: "pack undervoltage recovery voltage"
+    charge_overvoltage_protection_voltage:
+      name: "charge overvoltage protection voltage"
+    charge_overvoltage_recovery_voltage:
+      name: "charge overvoltage recovery voltage"
+    charge_high_temperature_alarm:
+      name: "charge high temperature alarm"
+    charge_high_temperature_recovery:
+      name: "charge high temperature recovery"
+    charge_low_temperature_alarm:
+      name: "charge low temperature alarm"
+    charge_low_temperature_recovery:
+      name: "charge low temperature recovery"
+    charge_overtemperature_protection:
+      name: "charge overtemperature protection"
+    charge_overtemperature_recovery:
+      name: "charge overtemperature recovery"
+    charge_undertemperature_protection:
+      name: "charge undertemperature protection"
+    charge_undertemperature_recovery:
+      name: "charge undertemperature recovery"
+    discharge_high_temperature_alarm:
+      name: "discharge high temperature alarm"
+    discharge_high_temperature_recovery:
+      name: "discharge high temperature recovery"
+    discharge_low_temperature_alarm:
+      name: "discharge low temperature alarm"
+    discharge_low_temperature_recovery:
+      name: "discharge low temperature recovery"
+    discharge_overtemperature_protection:
+      name: "discharge overtemperature protection"
+    discharge_overtemperature_recovery:
+      name: "discharge overtemperature recovery"
+    discharge_undertemperature_protection:
+      name: "discharge undertemperature protection"
+    discharge_undertemperature_recovery:
+      name: "discharge undertemperature recovery"
+    cell_low_temperature_heating:
+      name: "cell low temperature heating"
+    cell_low_temperature_heating_recovery:
+      name: "cell low temperature heating recovery"
+    environment_high_temperature_alarm:
+      name: "environment high temperature alarm"
+    environment_high_temperature_recovery:
+      name: "environment high temperature recovery"
+    environment_low_temperature_alarm:
+      name: "environment low temperature alarm"
+    environment_low_temperature_recovery:
+      name: "environment low temperature recovery"
+    environment_overtemperature_protection:
+      name: "environment overtemperature protection"
+    environment_overtemperature_recovery:
+      name: "environment overtemperature recovery"
+    environment_undertemperature_protection:
+      name: "environment undertemperature protection"
+    environment_undertemperature_recovery:
+      name: "environment undertemperature recovery"
+    mosfet_high_temperature_alarm:
+      name: "mosfet high temperature alarm"
+    mosfet_high_temperature_recovery:
+      name: "mosfet high temperature recovery"
+    mosfet_overtemperature_protection:
+      name: "mosfet overtemperature protection"
+    mosfet_overtemperature_recovery:
+      name: "mosfet overtemperature recovery"
+    charge_overcurrent_alarm:
+      name: "charge overcurrent alarm"
+    charge_overcurrent_recovery:
+      name: "charge overcurrent recovery"
+    discharge_overcurrent_alarm:
+      name: "discharge overcurrent alarm"
+    discharge_overcurrent_recovery:
+      name: "discharge overcurrent recovery"
+    charge_overcurrent_protection:
+      name: "charge overcurrent protection"
+    discharge_overcurrent_protection:
+      name: "discharge overcurrent protection"
+    transient_overcurrent_protection:
+      name: "transient overcurrent protection"
+    output_soft_start_delay:
+      name: "output soft start delay"
+    rated_capacity_setting:
+      name: "rated capacity setting"
+    cell_voltage_difference_fault_voltage:
+      name: "cell voltage difference fault voltage"
+    cell_voltage_difference_recovery_voltage:
+      name: "cell voltage difference recovery voltage"
+    balancing_start_voltage_difference:
+      name: "balancing start voltage difference"
+    balancing_stop_voltage_difference:
+      name: "balancing stop voltage difference"
 
 binary_sensor:
   - platform: seplos_bms

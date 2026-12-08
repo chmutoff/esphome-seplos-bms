@@ -630,4 +630,137 @@ TEST(SeplosBmsSafetyTest, NullSensorsDoNotCrash) {
   EXPECT_NO_FATAL_FAILURE(bms.on_seplos_modbus_data(ALARM_FRAME));
 }
 
+// ── System parameters frame ───────────────────────────────────────────────────
+
+TEST(SeplosBmsSettingsTest, Voltages) {
+  TestableSeplosBms bms;
+  sensor::Sensor cell[10], pack[10];
+  for (int i = 0; i < 10; i++) {
+    bms.set_setting_sensor(i, &cell[i]);
+    bms.set_setting_sensor(10 + i, &pack[i]);
+  }
+
+  bms.on_seplos_modbus_data(SETTINGS_FRAME);
+
+  EXPECT_NEAR(cell[0].state, 3.500f, 0.0001f);  // cell high voltage alarm
+  EXPECT_NEAR(cell[1].state, 3.400f, 0.0001f);  // cell high voltage recovery
+  EXPECT_NEAR(cell[2].state, 2.900f, 0.0001f);  // cell low voltage alarm
+  EXPECT_NEAR(cell[3].state, 3.000f, 0.0001f);  // cell low voltage recovery
+  EXPECT_NEAR(cell[4].state, 3.650f, 0.0001f);  // cell overvoltage protection
+  EXPECT_NEAR(cell[5].state, 3.400f, 0.0001f);  // cell overvoltage recovery
+  EXPECT_NEAR(cell[6].state, 2.600f, 0.0001f);  // cell undervoltage protection
+  EXPECT_NEAR(cell[7].state, 2.900f, 0.0001f);  // cell undervoltage recovery
+  EXPECT_NEAR(cell[8].state, 3.350f, 0.0001f);  // balancing start voltage
+  EXPECT_NEAR(cell[9].state, 1.500f, 0.0001f);  // cell low voltage charging prohibition
+  EXPECT_NEAR(pack[0].state, 54.00f, 0.001f);   // pack high voltage alarm
+  EXPECT_NEAR(pack[1].state, 50.50f, 0.001f);   // pack high voltage recovery
+  EXPECT_NEAR(pack[2].state, 43.50f, 0.001f);   // pack low voltage alarm
+  EXPECT_NEAR(pack[3].state, 45.00f, 0.001f);   // pack low voltage recovery
+  EXPECT_NEAR(pack[4].state, 54.75f, 0.001f);   // pack overvoltage protection
+  EXPECT_NEAR(pack[5].state, 50.50f, 0.001f);   // pack overvoltage recovery
+  EXPECT_NEAR(pack[6].state, 39.00f, 0.001f);   // pack undervoltage protection
+  EXPECT_NEAR(pack[7].state, 43.50f, 0.001f);   // pack undervoltage recovery
+  EXPECT_NEAR(pack[8].state, 63.00f, 0.001f);   // charge overvoltage protection
+  EXPECT_NEAR(pack[9].state, 61.00f, 0.001f);   // charge overvoltage recovery
+}
+
+TEST(SeplosBmsSettingsTest, Temperatures) {
+  TestableSeplosBms bms;
+  sensor::Sensor temperature[30];
+  for (int i = 0; i < 30; i++)
+    bms.set_setting_sensor(20 + i, &temperature[i]);
+
+  bms.on_seplos_modbus_data(SETTINGS_FRAME);
+
+  EXPECT_NEAR(temperature[0].state, 55.0f, 0.01f);    // charge high temperature alarm
+  EXPECT_NEAR(temperature[1].state, 50.0f, 0.01f);    // charge high temperature recovery
+  EXPECT_NEAR(temperature[2].state, 2.0f, 0.01f);     // charge low temperature alarm
+  EXPECT_NEAR(temperature[6].state, -10.0f, 0.01f);   // charge undertemperature protection
+  EXPECT_NEAR(temperature[12].state, 65.0f, 0.01f);   // discharge overtemperature protection
+  EXPECT_NEAR(temperature[14].state, -15.0f, 0.01f);  // discharge undertemperature protection
+  EXPECT_NEAR(temperature[16].state, 0.0f, 0.01f);    // cell low temperature heating
+  EXPECT_NEAR(temperature[17].state, 10.0f, 0.01f);   // cell low temperature heating recovery
+  EXPECT_NEAR(temperature[22].state, 65.0f, 0.01f);   // environment overtemperature protection
+  EXPECT_NEAR(temperature[26].state, 90.0f, 0.01f);   // MOSFET high temperature alarm
+  EXPECT_NEAR(temperature[28].state, 100.0f, 0.01f);  // MOSFET overtemperature protection
+  EXPECT_NEAR(temperature[29].state, 85.0f, 0.01f);   // MOSFET overtemperature recovery
+}
+
+TEST(SeplosBmsSettingsTest, CurrentsDelayAndCapacity) {
+  TestableSeplosBms bms;
+  sensor::Sensor setting[9];
+  for (int i = 0; i < 9; i++)
+    bms.set_setting_sensor(50 + i, &setting[i]);
+
+  bms.on_seplos_modbus_data(SETTINGS_FRAME);
+
+  EXPECT_NEAR(setting[0].state, 100.00f, 0.001f);   // charge overcurrent alarm
+  EXPECT_NEAR(setting[1].state, 95.00f, 0.001f);    // charge overcurrent recovery
+  EXPECT_NEAR(setting[2].state, -105.00f, 0.001f);  // discharge overcurrent alarm
+  EXPECT_NEAR(setting[3].state, -103.00f, 0.001f);  // discharge overcurrent recovery
+  EXPECT_NEAR(setting[4].state, 110.00f, 0.001f);   // charge overcurrent protection
+  EXPECT_NEAR(setting[5].state, -110.00f, 0.001f);  // discharge overcurrent protection
+  EXPECT_NEAR(setting[6].state, -250.00f, 0.001f);  // transient overcurrent protection
+  EXPECT_FLOAT_EQ(setting[7].state, 2000.0f);       // output soft start delay
+  EXPECT_NEAR(setting[8].state, 100.00f, 0.001f);   // rated capacity
+}
+
+TEST(SeplosBmsSettingsTest, OneByteValues) {
+  TestableSeplosBms bms;
+  sensor::Sensor setting[4];
+  for (int i = 0; i < 4; i++)
+    bms.set_setting_sensor(59 + i, &setting[i]);
+
+  bms.on_seplos_modbus_data(SETTINGS_FRAME);
+
+  EXPECT_NEAR(setting[0].state, 0.50f, 0.001f);    // cell voltage difference fault
+  EXPECT_NEAR(setting[1].state, 0.30f, 0.001f);    // cell voltage difference fault recovery
+  EXPECT_NEAR(setting[2].state, 0.030f, 0.0001f);  // balancing start voltage difference
+  EXPECT_NEAR(setting[3].state, 0.020f, 0.0001f);  // balancing stop voltage difference
+}
+
+TEST(SeplosBmsSettingsTest, NotDecodedAsTelemetryOrAlarm) {
+  TestableSeplosBms bms;
+  sensor::Sensor cell_voltage, total_voltage, alarm_event1;
+  bms.set_cell_voltage_sensor(0, &cell_voltage);
+  bms.set_total_voltage_sensor(&total_voltage);
+  bms.set_alarm_event1_bitmask_sensor(&alarm_event1);
+
+  bms.on_seplos_modbus_data(SETTINGS_FRAME);
+
+  EXPECT_FALSE(cell_voltage.has_state());
+  EXPECT_FALSE(total_voltage.has_state());
+  EXPECT_FALSE(alarm_event1.has_state());
+}
+
+TEST(SeplosBmsSettingsTest, UnsupportedNumberOfValues) {
+  std::vector<uint8_t> frame = SETTINGS_FRAME;
+  frame[7] = 0x3D;
+
+  TestableSeplosBms bms;
+  sensor::Sensor setting;
+  bms.set_setting_sensor(0, &setting);
+
+  bms.on_seplos_modbus_data(frame);
+
+  EXPECT_FALSE(setting.has_state());
+}
+
+TEST(SeplosBmsSettingsTest, Offline) {
+  TestableSeplosBms bms;
+  sensor::Sensor setting;
+  bms.set_setting_sensor(0, &setting);
+
+  bms.on_seplos_modbus_data(SETTINGS_FRAME);
+  bms.miss_responses(5);
+
+  EXPECT_TRUE(std::isnan(setting.state));
+}
+
+TEST(SeplosBmsSettingsTest, NullSensorsDoNotCrash) {
+  TestableSeplosBms bms;
+
+  EXPECT_NO_FATAL_FAILURE(bms.on_seplos_modbus_data(SETTINGS_FRAME));
+}
+
 }  // namespace esphome::seplos_bms::testing

@@ -13,7 +13,8 @@ ESPHOME_LOG_TAG(TAG, "seplos_modbus");
 
 static constexpr size_t MAX_HEX_DUMP_BYTES = 100;
 
-static const uint16_t MAX_RESPONSE_SIZE = 340;
+// The longest known frame is the response to the system parameters request (0x47): 356 bytes
+static const uint16_t MAX_RESPONSE_SIZE = 400;
 
 void SeplosModbus::setup() {
   if (this->flow_control_pin_ != nullptr) {
@@ -154,10 +155,19 @@ float SeplosModbus::get_setup_priority() const {
 }
 
 void SeplosModbus::send(uint8_t protocol_version, uint8_t address, uint8_t function, uint8_t value) {
+  this->send_(protocol_version, address, function, &value, 1);
+}
+
+void SeplosModbus::send(uint8_t protocol_version, uint8_t address, uint8_t function) {
+  this->send_(protocol_version, address, function, nullptr, 0);
+}
+
+void SeplosModbus::send_(uint8_t protocol_version, uint8_t address, uint8_t function, const uint8_t *info,
+                         uint8_t info_len) {
   if (this->flow_control_pin_ != nullptr)
     this->flow_control_pin_->digital_write(true);
 
-  const uint16_t lenid = lchksum(1 * 2);
+  const uint16_t lenid = lchksum(info_len * 2);
   std::vector<uint8_t> data;
   data.push_back(protocol_version);  // VER
   data.push_back(address);           // ADDR
@@ -165,7 +175,9 @@ void SeplosModbus::send(uint8_t protocol_version, uint8_t address, uint8_t funct
   data.push_back(function);          // CID2 (0x42)
   data.push_back(lenid >> 8);        // LCHKSUM (0xE0)
   data.push_back(lenid >> 0);        // LENGTH (0x02)
-  data.push_back(value);             // VALUE (0x00)
+  for (uint8_t i = 0; i < info_len; i++) {
+    data.push_back(info[i]);  // INFO (0x00)
+  }
 
   const uint16_t frame_len = data.size();
   std::string payload = "~";  // SOF (0x7E)

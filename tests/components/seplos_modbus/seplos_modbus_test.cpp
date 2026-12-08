@@ -109,4 +109,20 @@ TEST(SeplosModbusTest, AddressMatchSelectsCorrectDevice) {
   EXPECT_EQ(device_01.call_count, 1);
 }
 
+TEST(SeplosModbusTest, SystemParametersFrameLengthAccepted) {
+  TestableSeplosModbus modbus;
+  MockSeplosModbusDevice device;
+  device.set_address(0x00);
+  modbus.register_device(&device);
+
+  // Header (6 bytes) + 169 bytes INFO like the response to the system parameters request (0x47): 356 ASCII bytes
+  std::string payload = "200046008152";
+  for (int i = 0; i < 169; i++)
+    payload += "00";
+  modbus.feed(make_seplos_frame(payload));
+
+  EXPECT_EQ(device.call_count, 1);
+  EXPECT_EQ(device.received_data.size(), 175u);
+}
+
 }  // namespace esphome::seplos_modbus::testing
