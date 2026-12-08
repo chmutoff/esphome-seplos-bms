@@ -10,12 +10,14 @@ from esphome.const import (
     DEVICE_CLASS_POWER,
     DEVICE_CLASS_TEMPERATURE,
     DEVICE_CLASS_VOLTAGE,
+    ENTITY_CATEGORY_DIAGNOSTIC,
     ICON_EMPTY,
     STATE_CLASS_MEASUREMENT,
     STATE_CLASS_TOTAL_INCREASING,
     UNIT_AMPERE,
     UNIT_CELSIUS,
     UNIT_EMPTY,
+    UNIT_MILLISECOND,
     UNIT_PERCENT,
     UNIT_VOLT,
     UNIT_WATT,
@@ -77,6 +79,106 @@ UNIT_AMPERE_HOURS = "Ah"
 
 CELLS = [f"cell_voltage_{i}" for i in range(1, 17)]
 TEMPERATURES = [f"temperature_{i}" for i in range(1, 7)]
+
+SETTING_CELL_VOLTAGE = {
+    "unit_of_measurement": UNIT_VOLT,
+    "accuracy_decimals": 3,
+    "device_class": DEVICE_CLASS_VOLTAGE,
+}
+SETTING_PACK_VOLTAGE = {
+    "unit_of_measurement": UNIT_VOLT,
+    "accuracy_decimals": 2,
+    "device_class": DEVICE_CLASS_VOLTAGE,
+}
+SETTING_TEMPERATURE = {
+    "unit_of_measurement": UNIT_CELSIUS,
+    "accuracy_decimals": 1,
+    "device_class": DEVICE_CLASS_TEMPERATURE,
+}
+SETTING_CURRENT = {
+    "unit_of_measurement": UNIT_AMPERE,
+    "icon": ICON_CURRENT_DC,
+    "accuracy_decimals": 2,
+    "device_class": DEVICE_CLASS_CURRENT,
+}
+SETTING_DELAY = {
+    "unit_of_measurement": UNIT_MILLISECOND,
+    "icon": "mdi:timer-outline",
+    "accuracy_decimals": 0,
+}
+SETTING_CAPACITY = {
+    "unit_of_measurement": UNIT_AMPERE_HOURS,
+    "icon": ICON_RATED_CAPACITY,
+    "accuracy_decimals": 2,
+}
+
+# System parameters (CID2=0x47) in the order of the frame. The position is the index of the setting.
+# key: sensor_schema kwargs
+SETTINGS = {
+    "cell_high_voltage_alarm_voltage": SETTING_CELL_VOLTAGE,
+    "cell_high_voltage_recovery_voltage": SETTING_CELL_VOLTAGE,
+    "cell_low_voltage_alarm_voltage": SETTING_CELL_VOLTAGE,
+    "cell_low_voltage_recovery_voltage": SETTING_CELL_VOLTAGE,
+    "cell_overvoltage_protection_voltage": SETTING_CELL_VOLTAGE,
+    "cell_overvoltage_recovery_voltage": SETTING_CELL_VOLTAGE,
+    "cell_undervoltage_protection_voltage": SETTING_CELL_VOLTAGE,
+    "cell_undervoltage_recovery_voltage": SETTING_CELL_VOLTAGE,
+    "balancing_start_voltage": SETTING_CELL_VOLTAGE,
+    "cell_low_voltage_charging_prohibition_voltage": SETTING_CELL_VOLTAGE,
+    "pack_high_voltage_alarm_voltage": SETTING_PACK_VOLTAGE,
+    "pack_high_voltage_recovery_voltage": SETTING_PACK_VOLTAGE,
+    "pack_low_voltage_alarm_voltage": SETTING_PACK_VOLTAGE,
+    "pack_low_voltage_recovery_voltage": SETTING_PACK_VOLTAGE,
+    "pack_overvoltage_protection_voltage": SETTING_PACK_VOLTAGE,
+    "pack_overvoltage_recovery_voltage": SETTING_PACK_VOLTAGE,
+    "pack_undervoltage_protection_voltage": SETTING_PACK_VOLTAGE,
+    "pack_undervoltage_recovery_voltage": SETTING_PACK_VOLTAGE,
+    "charge_overvoltage_protection_voltage": SETTING_PACK_VOLTAGE,
+    "charge_overvoltage_recovery_voltage": SETTING_PACK_VOLTAGE,
+    "charge_high_temperature_alarm": SETTING_TEMPERATURE,
+    "charge_high_temperature_recovery": SETTING_TEMPERATURE,
+    "charge_low_temperature_alarm": SETTING_TEMPERATURE,
+    "charge_low_temperature_recovery": SETTING_TEMPERATURE,
+    "charge_overtemperature_protection": SETTING_TEMPERATURE,
+    "charge_overtemperature_recovery": SETTING_TEMPERATURE,
+    "charge_undertemperature_protection": SETTING_TEMPERATURE,
+    "charge_undertemperature_recovery": SETTING_TEMPERATURE,
+    "discharge_high_temperature_alarm": SETTING_TEMPERATURE,
+    "discharge_high_temperature_recovery": SETTING_TEMPERATURE,
+    "discharge_low_temperature_alarm": SETTING_TEMPERATURE,
+    "discharge_low_temperature_recovery": SETTING_TEMPERATURE,
+    "discharge_overtemperature_protection": SETTING_TEMPERATURE,
+    "discharge_overtemperature_recovery": SETTING_TEMPERATURE,
+    "discharge_undertemperature_protection": SETTING_TEMPERATURE,
+    "discharge_undertemperature_recovery": SETTING_TEMPERATURE,
+    "cell_low_temperature_heating": SETTING_TEMPERATURE,
+    "cell_low_temperature_heating_recovery": SETTING_TEMPERATURE,
+    "environment_high_temperature_alarm": SETTING_TEMPERATURE,
+    "environment_high_temperature_recovery": SETTING_TEMPERATURE,
+    "environment_low_temperature_alarm": SETTING_TEMPERATURE,
+    "environment_low_temperature_recovery": SETTING_TEMPERATURE,
+    "environment_overtemperature_protection": SETTING_TEMPERATURE,
+    "environment_overtemperature_recovery": SETTING_TEMPERATURE,
+    "environment_undertemperature_protection": SETTING_TEMPERATURE,
+    "environment_undertemperature_recovery": SETTING_TEMPERATURE,
+    "mosfet_high_temperature_alarm": SETTING_TEMPERATURE,
+    "mosfet_high_temperature_recovery": SETTING_TEMPERATURE,
+    "mosfet_overtemperature_protection": SETTING_TEMPERATURE,
+    "mosfet_overtemperature_recovery": SETTING_TEMPERATURE,
+    "charge_overcurrent_alarm": SETTING_CURRENT,
+    "charge_overcurrent_recovery": SETTING_CURRENT,
+    "discharge_overcurrent_alarm": SETTING_CURRENT,
+    "discharge_overcurrent_recovery": SETTING_CURRENT,
+    "charge_overcurrent_protection": SETTING_CURRENT,
+    "discharge_overcurrent_protection": SETTING_CURRENT,
+    "transient_overcurrent_protection": SETTING_CURRENT,
+    "output_soft_start_delay": SETTING_DELAY,
+    "rated_capacity_setting": SETTING_CAPACITY,
+    "cell_voltage_difference_fault_voltage": SETTING_PACK_VOLTAGE,
+    "cell_voltage_difference_recovery_voltage": SETTING_PACK_VOLTAGE,
+    "balancing_start_voltage_difference": SETTING_CELL_VOLTAGE,
+    "balancing_stop_voltage_difference": SETTING_CELL_VOLTAGE,
+}
 
 # key: sensor_schema kwargs
 SENSOR_DEFS = {
@@ -308,6 +410,16 @@ CONFIG_SCHEMA = (
             for key, kwargs in SENSOR_DEFS.items()
         }
     )
+    .extend(
+        {
+            cv.Optional(key): sensor.sensor_schema(
+                state_class=STATE_CLASS_MEASUREMENT,
+                entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+                **kwargs,
+            )
+            for key, kwargs in SETTINGS.items()
+        }
+    )
     .extend({cv.Optional(key): _CELL_VOLTAGE_SCHEMA for key in CELLS})
     .extend({cv.Optional(key): _TEMPERATURE_SCHEMA for key in TEMPERATURES})
 )
@@ -330,3 +442,8 @@ async def to_code(config):
             conf = config[key]
             sens = await sensor.new_sensor(conf)
             cg.add(getattr(hub, f"set_{key}_sensor")(sens))
+    for i, key in enumerate(SETTINGS):
+        if key in config:
+            conf = config[key]
+            sens = await sensor.new_sensor(conf)
+            cg.add(hub.set_setting_sensor(i, sens))

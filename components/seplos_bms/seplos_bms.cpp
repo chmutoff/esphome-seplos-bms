@@ -36,6 +36,13 @@ static constexpr uint8_t CURRENT_PROTECTION_MASK = 0xFA;
 // alarm_event6: bit 3 (residual capacity protection)
 static constexpr uint8_t SOC_PROTECTION_MASK = 0x08;
 
+// The system parameters rarely change. They are requested once after boot and then at this interval.
+static constexpr uint32_t SETTINGS_UPDATE_INTERVAL = 10 * 60 * 1000;
+// Telemetry frames (81 bytes at 16 cells) and alarm frames (55 bytes) are shorter than a system parameters frame
+static constexpr size_t MIN_SETTINGS_FRAME_SIZE = 100;
+// Number of two byte values of the system parameters frame
+static constexpr uint8_t SETTINGS_WORD_COUNT = 60;
+
 // Byte alarms of the alarm frame (Table 12 of the protocol)
 static constexpr uint8_t BYTE_ALARM_NORMAL = 0x00;
 static constexpr uint8_t BYTE_ALARM_LOWER_LIMIT = 0x01;
@@ -152,6 +159,11 @@ void SeplosBms::on_seplos_modbus_data(const std::vector<uint8_t> &data) {
   // 14             77                     51
   // 15             79                     52-54
   // 16             81                     55
+  if (data.size() >= MIN_SETTINGS_FRAME_SIZE) {
+    this->on_settings_data_(data);
+    return;
+  }
+
   if (data.size() >= 9 && data.size() < 60 && data[8] >= 8 && data[8] <= 16) {
     this->on_alarm_data_(data);
     return;
@@ -475,6 +487,142 @@ void SeplosBms::on_alarm_data_(const std::vector<uint8_t> &data) {
   this->publish_alarm_events_(alarm_events);
 }
 
+void SeplosBms::on_settings_data_(const std::vector<uint8_t> &data) {
+  auto seplos_get_16bit = [&](size_t i) -> uint16_t {
+    return (uint16_t(data[i + 0]) << 8) | (uint16_t(data[i + 1]) << 0);
+  };
+
+  ESP_LOGI(TAG, "System parameters frame (%zu bytes) received", data.size());
+  log_hex_chunked(TAG, data.data(), data.size());
+
+  // ->
+  // 0x200046008152013C0DAC0D480B540BB80E420D480A280B540D1605DC151813BA10FE1194156313BA0F3C10FE189C17D40CD10C9F0ABF
+  //   0ADD0D030C9F0A470AAB0CD10C9F0A470AC90D350C9F0A150AAB0AAB0B0F0CD10C9F0AAB0AC90D350CD10A470AAB0E2F0DFD0E930DFD
+  //   2710251CD6FCD7C42AF8D5089E5807D0271013881B321E1E140A0F0A0A1E3C0505010A0A1EF0180F0560506409000D0008FFFFFF3FBF
+  //   978F0F313130312D5A48323620
+  //
+  // *Data*
+  //
+  // Byte   Content          Description                              Decoded content             Coeff./Unit
+  //   0    0x20             Protocol version      VER
+  //   1    0x00             Device address        ADR
+  //   2    0x46             Device type           CID1
+  //   3    0x00             Function code         CID2
+  //   4    0x81             Data length checksum  LCHKSUM
+  //   5    0x52             Data length           LENID            338 / 2 = 169
+  //   6    0x01             Data flag
+  //   7    0x3C             Number of two byte values                60
+  //   8    0x0D 0xAC        Cell high voltage alarm                  3500 * 0.001f = 3.500       V
+  //   10   0x0D 0x48        Cell high voltage recovery               3400 * 0.001f = 3.400       V
+  //   12   0x0B 0x54        Cell low voltage alarm                   2900 * 0.001f = 2.900       V
+  //   14   0x0B 0xB8        Cell low voltage recovery                3000 * 0.001f = 3.000       V
+  //   16   0x0E 0x42        Cell overvoltage protection              3650 * 0.001f = 3.650       V
+  //   18   0x0D 0x48        Cell overvoltage recovery                3400 * 0.001f = 3.400       V
+  //   20   0x0A 0x28        Cell undervoltage protection             2600 * 0.001f = 2.600       V
+  //   22   0x0B 0x54        Cell undervoltage recovery               2900 * 0.001f = 2.900       V
+  //   24   0x0D 0x16        Balancing start voltage                  3350 * 0.001f = 3.350       V
+  //   26   0x05 0xDC        Cell low voltage charging prohibition    1500 * 0.001f = 1.500       V
+  //   28   0x15 0x18        Pack high voltage alarm                  5400 * 0.01f = 54.00        V
+  //   30   0x13 0xBA        Pack high voltage recovery               5050 * 0.01f = 50.50        V
+  //   32   0x10 0xFE        Pack low voltage alarm                   4350 * 0.01f = 43.50        V
+  //   34   0x11 0x94        Pack low voltage recovery                4500 * 0.01f = 45.00        V
+  //   36   0x15 0x63        Pack overvoltage protection              5475 * 0.01f = 54.75        V
+  //   38   0x13 0xBA        Pack overvoltage recovery                5050 * 0.01f = 50.50        V
+  //   40   0x0F 0x3C        Pack undervoltage protection             3900 * 0.01f = 39.00        V
+  //   42   0x10 0xFE        Pack undervoltage recovery               4350 * 0.01f = 43.50        V
+  //   44   0x18 0x9C        Charge overvoltage protection            6300 * 0.01f = 63.00        V
+  //   46   0x17 0xD4        Charge overvoltage recovery              6100 * 0.01f = 61.00        V
+  //   48   0x0C 0xD1        Charge high temperature alarm            (3281 - 2731) * 0.1f = 55.0 °C
+  //   50                    Charge high temperature recovery
+  //   52                    Charge low temperature alarm
+  //   54                    Charge low temperature recovery
+  //   56                    Charge overtemperature protection
+  //   58                    Charge overtemperature recovery
+  //   60                    Charge undertemperature protection
+  //   62                    Charge undertemperature recovery
+  //   64                    Discharge high temperature alarm
+  //   66                    Discharge high temperature recovery
+  //   68                    Discharge low temperature alarm
+  //   70                    Discharge low temperature recovery
+  //   72                    Discharge overtemperature protection
+  //   74                    Discharge overtemperature recovery
+  //   76                    Discharge undertemperature protection
+  //   78                    Discharge undertemperature recovery
+  //   80                    Cell low temperature heating
+  //   82                    Cell low temperature heating recovery
+  //   84                    Environment high temperature alarm
+  //   86                    Environment high temperature recovery
+  //   88                    Environment low temperature alarm
+  //   90                    Environment low temperature recovery
+  //   92                    Environment overtemperature protection
+  //   94                    Environment overtemperature recovery
+  //   96                    Environment undertemperature protection
+  //   98                    Environment undertemperature recovery
+  //   100                   MOSFET high temperature alarm
+  //   102                   MOSFET high temperature recovery
+  //   104                   MOSFET overtemperature protection
+  //   106  0x0D 0xFD        MOSFET overtemperature recovery          (3581 - 2731) * 0.1f = 85.0 °C
+  //   108  0x27 0x10        Charge overcurrent alarm                 10000 * 0.01f = 100.00      A
+  //   110  0x25 0x1C        Charge overcurrent recovery              9500 * 0.01f = 95.00        A
+  //   112  0xD6 0xFC        Discharge overcurrent alarm              -10500 * 0.01f = -105.00    A
+  //   114  0xD7 0xC4        Discharge overcurrent recovery           -10300 * 0.01f = -103.00    A
+  //   116  0x2A 0xF8        Charge overcurrent protection            11000 * 0.01f = 110.00      A
+  //   118  0xD5 0x08        Discharge overcurrent protection         -11000 * 0.01f = -110.00    A
+  //   120  0x9E 0x58        Transient overcurrent protection         -25000 * 0.01f = -250.00    A
+  //   122  0x07 0xD0        Output soft start delay                  2000                        ms
+  //   124  0x27 0x10        Rated capacity                           10000 * 0.01f = 100.00      Ah
+  //   126  0x13 0x88        Residual capacity                        5000 * 0.01f = 50.00        Ah
+  //   128  0x1B             Number of one byte values                27
+  //   129  0x32             Cell voltage difference fault            50 * 0.01f = 0.50           V
+  //   130  0x1E             Cell voltage difference fault recovery   30 * 0.01f = 0.30           V
+  //   131  0x1E             Balancing start voltage difference       30 * 0.001f = 0.030         V
+  //   132  0x14             Balancing stop voltage difference        20 * 0.001f = 0.020         V
+  //   133  0x0A             Static balancing time                    10                          h
+  //   134  0x0F             Number of cells                          15
+  //   135  ...              Unknown one byte values
+  //   156  0x08             Number of function switches              8
+  //   157  0xFF ...         Function switches
+  //   165  "1101-ZH26 "     Device name
+
+  if (data[7] != SETTINGS_WORD_COUNT) {
+    ESP_LOGW(TAG, "System parameters frame: unsupported number of values (%d)", data[7]);
+    return;
+  }
+
+  const size_t byte_values_offset = 8 + (SETTINGS_WORD_COUNT * 2) + 1;
+  if (data.size() < byte_values_offset + 4) {
+    ESP_LOGW(TAG, "System parameters frame too short (%zu bytes)", data.size());
+    return;
+  }
+
+  for (uint8_t i = 0; i < SETTINGS_WORD_COUNT - 1; i++) {
+    if (this->setting_sensors_[i] == nullptr)
+      continue;
+
+    const uint16_t raw = seplos_get_16bit(8 + (i * 2));
+    float value;
+    if (i < 10) {
+      value = (float) raw * 0.001f;  // cell voltages
+    } else if (i < 20) {
+      value = (float) raw * 0.01f;  // pack voltages
+    } else if (i < 50) {
+      value = ((float) raw - 2731.0f) * 0.1f;  // temperatures
+    } else if (i < 57) {
+      value = (float) ((int16_t) raw) * 0.01f;  // currents
+    } else if (i == 57) {
+      value = (float) raw;  // output soft start delay
+    } else {
+      value = (float) raw * 0.01f;  // rated capacity
+    }
+    this->setting_sensors_[i]->publish_state(value);
+  }
+
+  this->publish_state_(this->setting_sensors_[59], (float) data[byte_values_offset + 0] * 0.01f);
+  this->publish_state_(this->setting_sensors_[60], (float) data[byte_values_offset + 1] * 0.01f);
+  this->publish_state_(this->setting_sensors_[61], (float) data[byte_values_offset + 2] * 0.001f);
+  this->publish_state_(this->setting_sensors_[62], (float) data[byte_values_offset + 3] * 0.001f);
+}
+
 void SeplosBms::dump_config() {
   ESP_LOGCONFIG(TAG, "SeplosBms:");
   LOG_BINARY_SENSOR("", "Charging", this->charging_binary_sensor_);
@@ -558,6 +706,19 @@ float SeplosBms::get_setup_priority() const {
 
 void SeplosBms::update() {
   this->track_online_status_();
+
+  // The system parameters (0x47) take the place of a regular request: once after the first telemetry and alarm
+  // frame and then every SETTINGS_UPDATE_INTERVAL
+  if (this->request_settings_) {
+    if (this->update_count_ < 2) {
+      this->update_count_++;
+    } else if (!this->settings_requested_ || millis() - this->last_settings_request_ >= SETTINGS_UPDATE_INTERVAL) {
+      this->settings_requested_ = true;
+      this->last_settings_request_ = millis();
+      this->send(0x47);
+      return;
+    }
+  }
 
   // Alternate between the telemetry (0x42) and the alarm (0x44) request, so a single request is pending on the
   // bus at a time. The responses are routed by their length, not by the last request.
@@ -668,6 +829,10 @@ void SeplosBms::publish_device_unavailable_() {
 
   for (auto &temperature : this->temperatures_) {
     this->publish_state_(temperature.temperature_sensor_, NAN);
+  }
+
+  for (auto &setting_sensor : this->setting_sensors_) {
+    this->publish_state_(setting_sensor, NAN);
   }
 
   for (auto &cell : this->cells_) {

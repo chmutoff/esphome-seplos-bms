@@ -52,6 +52,17 @@ class TestSeplosBmsSensorLists:
             assert key not in sensor.CELLS
             assert key not in sensor.TEMPERATURES
 
+    def test_settings(self):
+        settings = list(sensor.SETTINGS)
+        assert len(settings) == 63
+        assert settings[0] == "cell_high_voltage_alarm_voltage"
+        assert settings[20] == "charge_high_temperature_alarm"
+        assert settings[50] == "charge_overcurrent_alarm"
+        assert settings[58] == "rated_capacity_setting"
+        assert settings[62] == "balancing_stop_voltage_difference"
+        for key in settings:
+            assert key not in sensor.SENSOR_DEFS
+
 
 class TestSeplosBmsBinarySensorConstants:
     def test_binary_sensor_defs_dict(self):
